@@ -411,7 +411,11 @@ class _Handler(BaseHTTPRequestHandler):
             return None
         from agente import envios
 
-        return envios.estado_tailscale(int(getattr(self.server, "server_port", PORTA_PADRAO)))
+        estado = envios.estado_tailscale(int(getattr(self.server, "server_port", PORTA_PADRAO)))
+        # com o Tailscale ligado, a faixa do PC mostra como entrar pelo celular
+        estado["endereco"] = _celular_atual(self.cfg).endereco
+        estado["codigo"] = celular.ler(self.cfg)["codigo"]
+        return estado
 
     def _publico(self) -> bool:
         """Arquivos que o celular pode baixar antes de parear (tela do código e ícones)."""

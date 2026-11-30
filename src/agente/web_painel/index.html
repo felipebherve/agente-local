@@ -160,6 +160,12 @@ form.compositor textarea:focus { outline: 2px solid var(--acento); outline-offse
 body.desligado .aviso-desligado { height: auto; padding: 10px 20px; border-bottom: 1px solid var(--borda); }
 .aviso-tailscale { display: none; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 20px; background: var(--acento-suave); border-bottom: 1px solid var(--borda); }
 .aviso-tailscale.visivel { display: flex; }
+.aviso-tailscale.pronto { background: var(--painel-2); color: var(--texto-2); }
+.aviso-tailscale.pronto b { color: var(--texto); }
+#txCodigoTopo { font-family: var(--mono); font-size: 1.1em; letter-spacing: .08em; white-space: nowrap; }
+/* o código fica borrado e só aparece com o mouse em cima (ou com foco, no toque) */
+.codigo-oculto { filter: blur(6px); transition: filter .15s; cursor: default; user-select: none; }
+.codigo-oculto:hover, .codigo-oculto:focus { filter: none; user-select: text; outline: none; }
 body.remoto .so-pc { display: none !important; }
 .btn.anexo { width: 42px; padding: 0; display: grid; place-items: center; }
 .miniaturas { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
@@ -275,12 +281,14 @@ dialog#dlgDetalhes::backdrop, dialog#dlgTdah::backdrop { background: rgba(0,0,0,
     </button>
   </div>
 </header>
+<div class="avisos"><!-- um só bloco: o body é uma grade de 3 linhas (topo, avisos, resto) -->
 <div class="aviso-tailscale" id="avisoTailscale">
   <span id="txTailscale">O acesso pelo celular está desligado: o Tailscale não está ligado neste PC.</span>
   <button class="btn primario" type="button" id="btnTailscale">Ligar Tailscale</button>
   <a id="lnkTailscale" target="_blank" rel="noopener" hidden>Entrar na conta do Tailscale</a>
 </div>
 <div class="aviso-desligado" id="avisoDesligado">O agente está desligado: nada roda e a placa de vídeo está livre. Toque em <b>Acordar Agente</b> para ligar.</div>
+</div>
 
 <main>
   <aside>
@@ -405,7 +413,7 @@ dialog#dlgDetalhes::backdrop, dialog#dlgTdah::backdrop { background: rgba(0,0,0,
           <div class="cartao" style="margin-bottom:20px">
             <div class="conta-topo"><b>App do celular</b><span class="status" id="stCelular">…</span></div>
             <p class="sub" id="txCelular"></p>
-            <p style="margin:8px 0 0">Código de pareamento: <b id="txCodigo" style="font-family:var(--mono);font-size:1.2em;letter-spacing:.08em">–</b></p>
+            <p style="margin:8px 0 0">Código de pareamento: <b id="txCodigo" class="codigo-oculto" tabindex="0" title="Passe o mouse para ver" style="font-family:var(--mono);font-size:1.2em;letter-spacing:.08em">–</b></p>
           </div>
         </div>
         <h3 class="titulo">Tamanho da letra</h3>
@@ -623,11 +631,21 @@ $("#btnInterruptor").onclick = async () => {
   catch (err) { b.disabled = false; mostrarInterruptor(desligado); }
   atualizarEstado();
 };
-// aviso "ligue o Tailscale" (só no PC, quando o celular está configurado)
+// faixa do celular (só no PC, quando o celular está configurado): "ligue o Tailscale" ou,
+// com ele ligado, o endereço e o código de pareamento para entrar pelo celular
+const codigoBonito = (c) => c ? c.slice(0, 4) + "-" + c.slice(4) : "–";
 function mostrarTailscale(t) {
-  const ok = !t || (t.conectado && t.servindo);
-  $("#avisoTailscale").classList.toggle("visivel", !ok);
-  if (!t || ok) return;
+  const ok = !!t && t.conectado && t.servindo;
+  const faixa = $("#avisoTailscale");
+  faixa.classList.toggle("visivel", !!t);
+  faixa.classList.toggle("pronto", ok);
+  if (!t) return;
+  if (ok) {
+    $("#txTailscale").innerHTML = `Celular: abra <b>https://${esc(t.endereco || "")}</b> e entre com o código <b id="txCodigoTopo" class="codigo-oculto" tabindex="0" title="Passe o mouse para ver">${esc(codigoBonito(t.codigo))}</b>`;
+    $("#btnTailscale").hidden = true;
+    $("#lnkTailscale").hidden = true;
+    return;
+  }
   $("#txTailscale").textContent = !t.instalado
     ? "O acesso pelo celular precisa do Tailscale, que não está instalado neste PC."
     : "O acesso pelo celular está desligado: ligue o Tailscale neste PC.";

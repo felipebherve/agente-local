@@ -190,3 +190,21 @@ def test_celular_manda_fotos_e_audio(cfg_cel, monkeypatch, tmp_path):
         assert estado["remoto"] is True and estado["tailscale"] is None
     finally:
         srv.shutdown()
+
+
+def test_faixa_do_pc_mostra_codigo_com_tailscale_ligado(cfg_cel, monkeypatch):
+    from agente import envios
+
+    monkeypatch.setattr(
+        envios,
+        "estado_tailscale",
+        lambda porta, usar_cache=True: {"instalado": True, "conectado": True, "servindo": True},
+    )
+    srv = _servidor(cfg_cel)
+    porta = srv.server_address[1]
+    try:
+        estado = json.loads(_pedir(porta, "GET", "/api/estado", remoto=False)[2])
+        assert estado["tailscale"]["codigo"] == celular.ler(cfg_cel)["codigo"]
+        assert estado["tailscale"]["endereco"] == ENDERECO
+    finally:
+        srv.shutdown()
