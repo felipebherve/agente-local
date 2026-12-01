@@ -34,7 +34,7 @@ jobs:
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
           & $iscc "/DVersao=${{ steps.versao.outputs.v }}" instalador\windows\agente-local.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: AgenteLocal-Setup-Windows
           path: dist/AgenteLocal-Setup-Windows.exe
@@ -54,7 +54,7 @@ jobs:
           tail -n +"$L" "$F" | tar -xz -C "/tmp/teste com espaco"
           test -f "/tmp/teste com espaco/install.sh"
           test -f "/tmp/teste com espaco/src/agente/icones/app-512.png"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: AgenteLocal-Instalador-Linux
           path: dist/AgenteLocal-Instalador-Linux.run
